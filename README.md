@@ -12,19 +12,36 @@ Streaming end-of-turn and interruption detection, scored on [TurnBench v2](https
 
 ## Status
 
-- Done: data prep, audio-branch model, training (`python train.py`), causality tests.
-- Next: better interruption score, test predictions, text branch and fusion, serving, demo.
+- Done: data prep, audio-branch model, training, augmentation, class weighting, causality tests.
+- Next: test predictions, text branch and fusion, serving, demo.
 
 ## Dev results (AUC at +200 ms, same items for every model)
 
 | Model | End of turn | Interruption |
 |---|---|---|
-| ours, audio only (1 seed) | 0.847 | 0.742 |
+| ours, augmented, `--pos-power 0.5` (mean of 2 seeds) | 0.846 | 0.780 |
+| ours, baseline training (mean of 2 seeds) | 0.845 | 0.760 |
 | vap | 0.804 | 0.760 |
 | wavlm_large_anchor | 0.713 | 0.793 |
 | mimi_endpointer | 0.759 | 0.668 |
 
-The checkpoint is picked on validation speakers, not dev. Test is not scored yet.
+Checkpoints and settings are picked on validation speakers, not dev. Test is not scored yet.
+The interruption gain (+0.02) is smaller than the 0.03 gap between the two baseline seeds, so treat it as unproven.
+
+Reproduce:
+
+    .venv/bin/python prepare.py train --augment
+    .venv/bin/python train.py --name aug --augment --pos-power 0.5 --steps 3500 --dev
+
+## Weighting sweep (validation AUC at +200 ms, mean of 2 seeds, no augmentation)
+
+| Setting | End of turn | Interruption |
+|---|---|---|
+| baseline | 0.799 | 0.867 |
+| `--int-weight 3` | 0.797 | 0.865 |
+| `--pos-power 0.5` | 0.791 | 0.883 |
+| both | 0.802 | 0.873 |
+| `--pos-power 0.5 --augment` | 0.803 | 0.889 |
 
 ## Numbers to beat (TurnBench v2 test, AUC at +200 ms)
 
